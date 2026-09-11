@@ -135,6 +135,34 @@ class AION_OT_import_level_folder(bpy.types.Operator, ImportHelper):
         default=LIQUID_PRESET_AUTO,
     )
 
+    import_skybox: BoolProperty(
+        name="Static Skybox Background (Experimental)",
+        description="Camera-only upper sky; preserves lighting. Reference orientation, no atmosphere or clouds",
+        default=True,
+    )
+
+    import_environment_lighting: BoolProperty(
+        name="Environment Lighting Preview (Experimental)",
+        description="Static Lighting_000 SunVector reference + profile ambient; not calibrated game daylight",
+        default=True,
+    )
+
+    environment_sun_energy: FloatProperty(
+        name="Sun Strength (Preview)", default=2.0, min=0.0,
+        description="Blender Sun energy, not a conversion of Aion lighting units",
+    )
+
+    environment_ambient_strength: FloatProperty(
+        name="Ambient Strength (Preview)", default=0.3, min=0.0,
+        description="World ambient; Eevee requires indirect light probes for diffuse ambient",
+    )
+
+    skybox_time_option: StringProperty(
+        name="Sky Time Profile",
+        description="Exact TimeEnvOption name from the mission; no automatic time/weather selection",
+        default="Daylight",
+    )
+
     import_static_lights: BoolProperty(
         name="Import Static Lights",
         description="Create optional point lights from staticdeferredlights.lst using confirmed raw coordinates",
@@ -274,6 +302,11 @@ class AION_OT_import_level_folder(bpy.types.Operator, ImportHelper):
                 self.filepath,
                 self.client_root,
                 import_mode=self.import_mode,
+                import_skybox=visual_mode and self.import_skybox,
+                skybox_time_option=self.skybox_time_option,
+                import_environment_lighting=visual_mode and self.import_environment_lighting,
+                environment_sun_energy=self.environment_sun_energy,
+                environment_ambient_strength=self.environment_ambient_strength,
                 limited_preview=self.limited_preview,
                 max_unique_cgfs=self.max_unique_cgfs,
                 max_placements_per_template=self.max_placements_per_template,
@@ -313,6 +346,8 @@ class AION_OT_import_level_folder(bpy.types.Operator, ImportHelper):
         if (
             result.imported_template_count == 0
             and result.terrain_mesh_result is None
+            and not (result.skybox_result and result.skybox_result.applied)
+            and not (result.environment_lighting_result and result.environment_lighting_result.applied)
             and not (result.water_result and result.water_result.created)
             and not (result.liquid_surface_result and result.liquid_surface_result.applied)
             and not (result.static_lights_result and result.static_lights_result.created)
@@ -344,6 +379,8 @@ class AION_OT_import_level_folder(bpy.types.Operator, ImportHelper):
         report_type = (
             {"WARNING"}
             if result.failed_template_count
+            or (result.skybox_result and not result.skybox_result.applied)
+            or (result.environment_lighting_result and not result.environment_lighting_result.applied)
             or (effective_import_water and not result.summary.water_created)
             or (
                 effective_import_textured_liquid_surface
@@ -381,6 +418,13 @@ class AION_OT_import_level_folder(bpy.types.Operator, ImportHelper):
         layout.prop(self, "client_root")
         if self.import_mode != "VISUAL":
             return
+        layout.prop(self, "import_skybox")
+        layout.prop(self, "import_environment_lighting")
+        if self.import_skybox or self.import_environment_lighting:
+            layout.prop(self, "skybox_time_option")
+        if self.import_environment_lighting:
+            layout.prop(self, "environment_sun_energy")
+            layout.prop(self, "environment_ambient_strength")
         layout.prop(self, "import_water")
         if self.import_water:
             layout.prop(self, "import_textured_liquid_surface")

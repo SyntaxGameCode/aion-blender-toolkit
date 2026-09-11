@@ -1,7 +1,7 @@
 bl_info = {
     "name": "Aion Importer",
     "author": "Aion Blender Toolkit",
-    "version": (0, 4, 32),
+    "version": (0, 5, 2),
     "blender": (4, 0, 0),
     "location": "File > Import",
     "description": "Import Aion CGF assets",

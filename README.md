@@ -1,6 +1,6 @@
 # Aion Blender Toolkit
 
-![Version](https://img.shields.io/badge/version-0.4.32-blue)
+![Version](https://img.shields.io/badge/version-0.5.2-blue)
 ![Blender](https://img.shields.io/badge/Blender-5.1%2B-orange)
 ![Status](https://img.shields.io/badge/status-experimental-yellow)
 
@@ -19,11 +19,12 @@ Blender addon for importing Aion Classic client levels and assets into Blender.
 - Shader UV scroll / TexShift animation.
 - Experimental CGA controller rotation animation.
 - Optional ParticleEffect preview.
+- Static skybox and environment lighting previews enabled by default in Visual mode.
 - Full level imports report the current stage and CGF template progress.
 
 ## Installation
 
-1. Download the release zip, for example `blender_aion_importer-0.4.32.zip`.
+1. Download the release zip, for example `blender_aion_importer-0.5.2.zip`.
 2. Open Blender.
 3. Go to **Edit > Preferences > Add-ons**.
 4. Click **Install from Disk** and select the zip.
@@ -61,6 +62,21 @@ Visual mode and once in Collision mode.
   are ignored in this mode.
 
 ## Experimental Features
+
+- Environment Lighting Preview defaults ON in Visual mode and can be disabled. It adds a Sun using
+  the static Lighting_000 SunVector reference (not active time-of-day angles)
+  and profile-colored World ambient. Strengths are adjustable Blender preview
+  values, not calibrated game units. Use Scene Lights and Scene World.
+  Eevee needs indirect probes for diffuse ambient; the Sun works directly.
+  Collision ignores this option.
+
+- Static Skybox Background defaults ON in Visual mode and can be disabled. Set Sky Time Profile to
+  an exact mission TimeEnvOption name (for example Daylight). It replaces only
+  the upper camera background. With Lighting Preview disabled, it preserves
+  the original World illumination.
+  Use Rendered view, or Material Preview with Scene World enabled.
+  Reference orientation is used; Aion angle/stretch, clouds, sun, fog and weather
+  are not transferred yet. Collision ignores this option.
 
 - Particle Effects preview is experimental, heavy, and disabled by default.
 - CGA controller animation is experimental and currently supports only decoded

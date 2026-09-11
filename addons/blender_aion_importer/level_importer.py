@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, Iterable
 
@@ -25,6 +25,7 @@ from .level_instances import (
     create_level_cgf_placement_instances,
 )
 from .level_jobs import collect_level_cgf_jobs
+from .environment_importer import SkyboxImportResult, create_skybox_preview, create_environment_lighting_preview
 from .level_summary import LevelImportExecutionSummary
 from .level_templates import LevelCgfTemplate, group_level_cgf_templates
 from .liquid_surface_importer import (
@@ -148,6 +149,8 @@ class LevelImportResult:
     meshes_created: int
     failures: tuple[LevelCgfImportFailure, ...]
     skipped_templates: tuple[LevelCgfImportSkip, ...]
+    skybox_result: SkyboxImportResult | None = None
+    environment_lighting_result: SkyboxImportResult | None = None
 
 
 def select_level_cgf_templates(
@@ -202,6 +205,11 @@ def import_level(
     load_cgf: Callable | None = None,
     get_cgf_import_report: Callable | None = None,
     progress_callback: Callable[[LevelImportProgress], None] | None = None,
+    import_skybox: bool = False,
+    skybox_time_option: str = "Daylight",
+    import_environment_lighting: bool = False,
+    environment_sun_energy: float = 2.0,
+    environment_ambient_strength: float = 0.3,
 ) -> LevelImportResult:
     if not client_root:
         raise ValueError("client_root is required for level CGF import")
@@ -211,6 +219,8 @@ def import_level(
         raise ValueError("max_placements_per_template must be >= 1")
     visual_mode = import_mode == "VISUAL"
     if not visual_mode:
+        import_skybox = False
+        import_environment_lighting = False
         import_terrain = True
         import_terrain_textures = False
         import_terrain_blend_attributes = False
@@ -257,6 +267,8 @@ def import_level(
     )
     optional_stage_count = sum(
         (
+            import_skybox,
+            import_environment_lighting,
             import_terrain,
             import_water,
             import_textured_liquid_surface,
@@ -604,6 +616,21 @@ def import_level(
         )
         advance_progress("cga_entities", "CGA entities processed")
 
+    skybox_result = None
+    if import_skybox:
+        skybox_result = create_skybox_preview(
+            context.scene, level_path, client_root_path, time_option=skybox_time_option,
+        )
+        advance_progress("skybox", "Static skybox preview processed")
+
+    environment_lighting_result = None
+    if import_environment_lighting:
+        environment_lighting_result = create_environment_lighting_preview(
+            context.scene, level_path, client_root_path, time_option=skybox_time_option,
+            sun_energy=environment_sun_energy, ambient_strength=environment_ambient_strength,
+        )
+        advance_progress("environment_lighting", "Environment lighting preview processed")
+
     objects_created = len(bpy.data.objects) - objects_before
     meshes_created = len(bpy.data.meshes) - meshes_before
     summary = _build_execution_summary(
@@ -650,6 +677,19 @@ def import_level(
         shader_uv_scroll_applied=shader_uv_scroll_applied,
         shader_uv_scroll_skipped=shader_uv_scroll_skipped,
     )
+
+    if skybox_result:
+        summary = replace(
+            summary, skybox_status="applied" if skybox_result.applied else skybox_result.reason,
+            skybox_profile=skybox_result.profile,
+        )
+
+    if environment_lighting_result:
+        summary = replace(
+            summary, environment_lighting_status=(
+                f"preview:{environment_lighting_result.reason}" if environment_lighting_result.applied else environment_lighting_result.reason
+            ),
+        )
 
     if imported_template_count == 0:
         if preview_collection.name in root_collection.children.keys():
@@ -703,6 +743,8 @@ def import_level(
         meshes_created=meshes_created,
         failures=tuple(failures),
         skipped_templates=tuple(skipped_templates),
+        skybox_result=skybox_result,
+        environment_lighting_result=environment_lighting_result,
     )
 
 

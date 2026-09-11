@@ -120,9 +120,16 @@ class LevelImportExecutionSummary:
     shader_uv_scroll_requested: bool = False
     shader_uv_scroll_applied: int = 0
     shader_uv_scroll_skipped: int = 0
+    skybox_status: str = "off"
+    skybox_profile: str = ""
+    environment_lighting_status: str = "off"
 
 
 def format_level_import_report(summary: LevelImportExecutionSummary) -> str:
+    skybox_text = (
+        f"skybox={summary.skybox_status} ({summary.skybox_profile}); "
+        if summary.skybox_status != "off" else ""
+    )
     terrain_state = "created" if summary.terrain_created else (
         "requested" if summary.terrain_enabled else "off"
     )
@@ -239,6 +246,8 @@ def format_level_import_report(summary: LevelImportExecutionSummary) -> str:
     return (
         "Aion level import: "
         f"scope={summary.import_scope}; "
+        f"{skybox_text}"
+        f"{('environment_light=' + summary.environment_lighting_status + '; ') if summary.environment_lighting_status != 'off' else ''}"
         f"Geometry: CGF total={summary.cgf_total}, selected={summary.cgf_selected}, "
         f"imported={summary.cgf_imported}, skipped={summary.cgf_skipped_expected}, "
         f"failed={summary.cgf_failed}; "
